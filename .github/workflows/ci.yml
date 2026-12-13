@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  validate:
+    name: 剧本校验
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 运行单元测试
+        working-directory: engine_core
+        run: python -m tools.test
+
+      - name: 校验剧本
+        working-directory: engine_core
+        run: python -m tools.validate
+
+      - name: 自动试玩（结局覆盖率）
+        working-directory: engine_core
+        run: python -m tools.playtest
+
+      - name: 导出 Ren'Py 脚本
+        working-directory: engine_core
+        run: python -m tools.export

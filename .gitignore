@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Ren'Py 生成的（可由 engine_core/tools/export.py 重新生成）
+# 注意：00_start.rpy / 01_dialect.rpy / options.rpy 是手写或需长期维护的，必须入库
+#      （options.rpy 里的字体配置与 Steam AppID 要手工填写，导出器不会覆盖它）
+renpy/game/ch*.rpy
+renpy/game/characters.rpy
+
+# Ren'Py SDK 缓存与构建产物
+renpy/saves/
+renpy/cache/
+renpy/build/
+renpy/logs/
+renpy/tracebacks.txt
+renpy/errors.txt
+
+# 大体积资源：用 Git LFS 或 Releases，不要直接提交
+# 立绘 / CG / 音频建议放 Git LFS
+*.png
+*.jpg
+*.webp
+*.ogg
+*.opus
+*.mp3
+*.wav
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store

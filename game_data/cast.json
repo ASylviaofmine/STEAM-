@@ -1,0 +1,64 @@
+{
+  "_comment": "角色表。编剧/策划维护这个文件，改角色设定不用碰代码。",
+  "_fields": {
+    "id": "英文唯一 id，脚本里用它引用",
+    "name": "游戏中显示名",
+    "is_protagonist": "主控（玩家扮演），默认 false",
+    "is_route": "是否可攻略路线角色，3 位男主 = true",
+    "color": "姓名框颜色 hex",
+    "default_expression": "默认表情名，须在 expressions.json 中存在",
+    "voice_dir": "语音目录名，缺省用 id",
+    "bio": "一句话人设，给策划看的"
+  },
+  "cast": [
+    {
+      "id": "player",
+      "name": "我",
+      "is_protagonist": true,
+      "is_route": false,
+      "color": "#F5F5F5",
+      "default_expression": "normal",
+      "bio": "主控。女生，河南县城长大的大学生，在返乡列车上。"
+    },
+    {
+      "id": "zhang_wei",
+      "name": "张伟",
+      "is_protagonist": false,
+      "is_route": true,
+      "color": "#E8746A",
+      "default_expression": "normal",
+      "voice_dir": "zhang_wei",
+      "bio": "路线男主 A。县城胡辣汤铺老板的侄子，话少手艺好，嘴笨心实。"
+    },
+    {
+      "id": "li_qing",
+      "name": "李青",
+      "is_protagonist": false,
+      "is_route": true,
+      "color": "#6FA8DC",
+      "default_expression": "normal",
+      "voice_dir": "li_qing",
+      "bio": "路线男主 B。省城回来的程序员，普通话标准，是主控的青梅竹马。"
+    },
+    {
+      "id": "wang_dama",
+      "name": "王大麻",
+      "is_protagonist": false,
+      "is_route": true,
+      "color": "#93C47D",
+      "default_expression": "normal",
+      "voice_dir": "wang_dama",
+      "bio": "路线男主 C。修车行的老江湖，幽默实在，会说最地道的河南话。"
+    },
+    {
+      "id": "sun_yao",
+      "name": "孙瑶",
+      "is_protagonist": false,
+      "is_route": false,
+      "color": "#C9A0DC",
+      "default_expression": "normal",
+      "voice_dir": "sun_yao",
+      "bio": "女主（另一位女性角色）。主控的表姐，在县医院工作，理性但心软。"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "_comment": "表情表。美术按 {char_id}/{expression}.png 交付到 renpy/game/images/ 下。命名必须与本表完全一致，导出器直接引用。",
+  "_delivery_note": "立绘按「半身/全身 × 表情」出图。表情最少要有 normal / smile / sad / angry 四种，热度高的角色建议做到 8 种以上。",
+  "expressions": [
+    { "char_id": "player", "name": "normal", "filename": "player/normal.png" },
+    { "char_id": "player", "name": "smile", "filename": "player/smile.png" },
+    { "char_id": "player", "name": "sad", "filename": "player/sad.png" },
+
+    { "char_id": "zhang_wei", "name": "normal", "filename": "zhang_wei/normal.png" },
+    { "char_id": "zhang_wei", "name": "smile", "filename": "zhang_wei/smile.png" },
+    { "char_id": "zhang_wei", "name": "sad", "filename": "zhang_wei/sad.png" },
+    { "char_id": "zhang_wei", "name": "angry", "filename": "zhang_wei/angry.png" },
+
+    { "char_id": "li_qing", "name": "normal", "filename": "li_qing/normal.png" },
+    { "char_id": "li_qing", "name": "smile", "filename": "li_qing/smile.png" },
+    { "char_id": "li_qing", "name": "sad", "filename": "li_qing/sad.png" },
+    { "char_id": "li_qing", "name": "angry", "filename": "li_qing/angry.png" },
+
+    { "char_id": "wang_dama", "name": "normal", "filename": "wang_dama/normal.png" },
+    { "char_id": "wang_dama", "name": "smile", "filename": "wang_dama/smile.png" },
+    { "char_id": "wang_dama", "name": "sad", "filename": "wang_dama/sad.png" },
+    { "char_id": "wang_dama", "name": "angry", "filename": "wang_dama/angry.png" },
+
+    { "char_id": "sun_yao", "name": "normal", "filename": "sun_yao/normal.png" },
+    { "char_id": "sun_yao", "name": "smile", "filename": "sun_yao/smile.png" },
+    { "char_id": "sun_yao", "name": "sad", "filename": "sun_yao/sad.png" },
+    { "char_id": "sun_yao", "name": "angry", "filename": "sun_yao/angry.png" }
+  ]
+}

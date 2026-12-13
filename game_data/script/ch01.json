@@ -1,0 +1,250 @@
+{
+  "_chapter": "ch01",
+  "scenes": [
+    {
+      "id": "ch01_train",
+      "chapter": "ch01",
+      "title": "第一章 · 回家的火车",
+      "entry": "ch01_n001",
+      "nodes": [
+        {
+          "kind": "stage",
+          "id": "ch01_n000",
+          "action": "bg",
+          "bg": "train_dusk",
+          "fade_out": true
+        },
+        {
+          "kind": "stage",
+          "id": "ch01_n001",
+          "action": "music",
+          "music": "bgm/train_piano"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n002",
+          "speaker": "narrator",
+          "text": "火车过了郑州站，窗外的楼越来越矮，天开始暗下来。"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n003",
+          "speaker": "narrator",
+          "text": "我妈在电话里说：你表姐明儿结婚，家里的事你别管，先回来再说。"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n004",
+          "speaker": "player",
+          "text": "知道了。"
+        },
+        {
+          "kind": "set",
+          "id": "ch01_n005",
+          "var": "day",
+          "value": 1
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n006",
+          "speaker": "narrator",
+          "text": "三年没回来了。也不知道这回还认不认得路。"
+        },
+        {
+          "kind": "choice",
+          "id": "ch01_n007",
+          "choices": [
+            {
+              "text": "给表姐孙瑶打个电话",
+              "target": "ch01_n010",
+              "hint": "主线"
+            },
+            {
+              "text": "先在车上睡一会儿",
+              "target": "ch01_n020",
+              "condition": "not flag(\"called_sun_yao\")",
+              "hint": "会错过一段"
+            },
+            {
+              "text": "翻翻大学同学群",
+              "target": "ch01_n030"
+            }
+          ]
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n010",
+          "speaker": "sun_yao",
+          "text": "咋才想起来给我打电话？明儿你姑催我嫁人，我都要烦死了。",
+          "dialect_note": "咋才想起来给我打电话？"
+        },
+        {
+          "kind": "set",
+          "id": "ch01_n011",
+          "var": "flag.called_sun_yao",
+          "value": true
+        },
+        {
+          "kind": "set",
+          "id": "ch01_n012",
+          "var": "affection.sun_yao",
+          "value": 1
+        },
+        {
+          "kind": "say",
+          "id": "ch13_n013",
+          "speaker": "sun_yao",
+          "text": "回来路上小心啊，恁那边下了多大的雨我都知道。",
+          "dialect_note": "恁 = 您，你们那边的尊称"
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_n015",
+          "target": "ch01_n040"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n020",
+          "speaker": "narrator",
+          "text": "你靠着窗户睡着了。醒来时车已经停了，站台上飘着胡辣汤的味道。"
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_n021",
+          "target": "ch01_n040"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n030",
+          "speaker": "narrator",
+          "text": "群里在讨论谁回来了。你翻到一句「老家的路都让施工围起来了」，就没再看下去。"
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_n031",
+          "target": "ch01_n040"
+        },
+        {
+          "kind": "stage",
+          "id": "ch01_n040",
+          "action": "bg",
+          "bg": "hulatang_shop",
+          "fade_out": true
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n041",
+          "speaker": "narrator",
+          "text": "县城汽车站对面，那家胡辣汤铺还开着。二十年了，招牌都没换。"
+        },
+        {
+          "kind": "stage",
+          "id": "ch01_n042",
+          "action": "show",
+          "char": "zhang_wei",
+          "expression": "normal",
+          "position": "center"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n043",
+          "speaker": "zhang_wei",
+          "text": "喝啥？",
+          "dialect_note": "喝啥 = 喝什么，河南话省略语气词"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_n044",
+          "speaker": "narrator",
+          "text": "抬头一看，是个比你大不了几岁的男生，围裙上沾着油点子。"
+        },
+        {
+          "kind": "choice",
+          "id": "ch01_n045",
+          "choices": [
+            {
+              "text": "一碗胡辣汤，多加辣",
+              "target": "ch01_zhang_a",
+              "condition": "affection(\"zhang_wei\") >= 0"
+            },
+            {
+              "text": "「你这店还在啊，我小时候常来。」",
+              "target": "ch01_zhang_b",
+              "condition": "affection(\"zhang_wei\") >= 1"
+            },
+            {
+              "text": "「老板恁是本地人吗？」",
+              "target": "ch01_zhang_c"
+            }
+          ]
+        },
+        {
+          "kind": "say",
+          "id": "ch01_zhang_a",
+          "speaker": "zhang_wei",
+          "text": "中。辣椒自己加，加多少你说了算。",
+          "dialect_note": "中 = 好，行。河南话最常说的一个字"
+        },
+        {
+          "kind": "set",
+          "id": "ch01_zhang_a1",
+          "var": "affection.zhang_wei",
+          "value": 1
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_zhang_a2",
+          "target": "ch01_common_end"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_zhang_b",
+          "speaker": "zhang_wei",
+          "text": "恁是……以前那个老赵家的妮儿？都长这么大了。",
+          "dialect_note": "妮儿 = 女孩，河南方言对女孩子的称呼"
+        },
+        {
+          "kind": "set",
+          "id": "ch01_zhang_b1",
+          "var": "affection.zhang_wei",
+          "value": 2
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_zhang_b2",
+          "target": "ch01_common_end"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_zhang_c",
+          "speaker": "zhang_wei",
+          "text": "不是本地人，我叔是这家老板。我姓张，叫张伟。",
+          "dialect_note": "不是本地人 = 我不是本地人。叔 = 叔叔，河南人普遍这么叫父亲的兄弟"
+        },
+        {
+          "kind": "set",
+          "id": "ch01_zhang_c1",
+          "var": "affection.zhang_wei",
+          "value": 1
+        },
+        {
+          "kind": "jump",
+          "id": "ch01_zhang_c2",
+          "target": "ch01_common_end"
+        },
+        {
+          "kind": "say",
+          "id": "ch01_common_end",
+          "speaker": "narrator",
+          "text": "第一碗胡辣汤下肚，你忽然觉得，自己好像还没真的回来。"
+        },
+        {
+          "kind": "ending",
+          "id": "ch01_ending_open",
+          "text": "序章 · 归乡",
+          "var": "序章结束。故事从这里开始。"
+        }
+      ]
+    }
+  ]
+}
