@@ -31,3 +31,13 @@ jobs:
       - name: 导出 Ren'Py 脚本
         working-directory: engine_core
         run: python -m tools.export
+
+      - name: 检查 .rpy 引用完整性
+        working-directory: engine_core
+        run: python -m tools.lint_rpy
+
+      - name: 生成占位图并验证可生成
+        working-directory: engine_core
+        run: |
+          python -m tools.placeholder
+          python -m tools.lint_rpy

@@ -19,7 +19,8 @@ def main() -> int:
     print(f"导出完成 -> {out}")
     print(f"  场景 {counts['scenes']} · 台词 {counts['lines']} · "
           f"选项组 {counts['choices']} · 结局 {counts['endings']}")
-    print("  提示：renpy/game/options.rpy 里有字体与 Steam 接入的待办清单")
+    print("  下一步: python -m tools.lint_rpy  检查引用完整性")
+    print("  待办: zz_config.rpy 里的中文字体与 Steam AppID")
     return 0
 
 

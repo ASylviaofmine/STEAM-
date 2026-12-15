@@ -9,13 +9,19 @@
 
 ```bash
 cd engine_core
-python -m tools.test        # 跑单元测试（16 项）
+python -m tools.test        # 跑单元测试（25 项）
 python -m tools.validate    # 校验剧本（CI 必跑）
 python -m tools.playtest    # 穷举所有路径，报告结局覆盖率
 python -m tools.export      # 生成 Ren'Py 脚本到 ../renpy/game/
+python -m tools.lint_rpy    # 检查导出后 .rpy 的引用完整性
 ```
 
 零第三方依赖，Python 3.11+ 即可（开发用 3.13）。
+
+> **为什么必须有 `lint_rpy`**：JSON 校验通过 ≠ 游戏能跑。
+> 真正被 Ren'Py 加载的是导出后的 `.rpy`。v0.1 就因此漏掉了一个致命 bug ——
+> 导出的 30+ 个 `jump` 全部指向不存在的 label，Ren'Py 启动即崩，而 JSON 校验器完全看不出来。
+> 这个工具就是为了堵住这类漏洞。
 
 ---
 
@@ -29,29 +35,35 @@ henan-dialect-otome/
 │   │   ├── loader.py         #   加载 + 静态校验器
 │   │   ├── interpreter.py    #   运行时解释器
 │   │   ├── playtest.py       #   穷举试玩 / 结局覆盖率
+│   │   ├── rpy_lint.py       #   .rpy 引用完整性检查器
 │   │   └── renpy_export.py   #   导出器：JSON 剧本 → Ren'Py 脚本
 │   └── tools/                #   命令行入口
-│       ├── validate.py  export.py  playtest.py  test.py
+│       ├── validate.py  export.py  playtest.py  lint_rpy.py  test.py
 │
 ├── game_data/                # 【团队改这里】全部是数据，不需要碰 Python
 │   ├── cast.json             #   角色表
 │   ├── expressions.json      #   表情表（美术交付规范）
 │   ├── backgrounds.json      #   背景表
-│   └── script.json           #   剧本正文
+│   └── script/               #   剧本，按章节拆成 ch01.json / ch02.json ...
 │
 ├── renpy/                    # Ren'Py 工程（导出产物 + 手写 UI）
 │   └── game/
-│       ├── 00_start.rpy      #   主菜单与启动流程（手写）
-│       ├── 01_dialect.rpy    #   方言注解开关（手写）
+│       ├── 00_start.rpy      #   启动流程与主控（手写）
+│       ├── zz_config.rpy     #   配置：字体 / 语言 / Steam / 状态函数（手写）
+│       ├── zz_ui.rpy         #   主菜单 / 结局屏 / 样式（手写）
+│       ├── zz_dialect.rpy    #   方言注解开关与实现（手写）
 │       ├── characters.rpy    #   自动生成
-│       ├── options.rpy       #   自动生成（可手工补充，不覆盖）
 │       └── chXX_*.rpy        #   自动生成
 │
-└── .github/workflows/ci.yml  # CI：测试 + 校验 + 试玩 + 导出
+└── .github/workflows/ci.yml  # CI：测试 + 校验 + 试玩 + 导出 + 引用检查
 ```
 
 **分工边界**：编剧改 `game_data/`，美术改 `renpy/game/images/`，音频改 `renpy/game/audio/`，
 只有你会碰 `engine_core/`。
+
+> **文件命名约定**：`zz_` 前缀 = 手写、长期维护、不参与自动生成；
+> `ch*.rpy` / `characters.rpy` = 自动生成，**改了会被覆盖**。
+> `zz_` 前缀还保证加载顺序靠后，能覆盖 Ren'Py SDK 自带的默认配置。
 
 ---
 
@@ -147,31 +159,50 @@ Ren'Py 允许你直接写 Python 模块（`.py` 放进 `game/python/`）。
 
 ---
 
-## 4. 你接下来该做什么
+## 4. 你作为程序，具体能做什么
 
-### 第 1 周：把框架钉死
+框架已就位，下面是**只有你能做**的事，按优先级排。
 
-- [ ] 读 `docs/adr-001-engine.md`，确认引擎选型并跟队友同步
-- [ ] 装 Ren'Py 8.6.2 SDK，跑通 `renpy/` 目录下的示例
-- [ ] 在 `renpy/game/options.rpy` 里填中文字体（见该文件里的待办清单）
-- [ ] 把 GitHub 仓库从 `STEAM-` 改名为 `henan-dialect-otome`
-      （GitHub 会把中文名全转成 `-`，原名不可用）
-- [ ] 邀请队友进仓库，设 `main` 分支保护：**CI 必须通过才能合并**
+### P0 —— 装 SDK，跑通第一次（本周）
 
-### 第 2 周：产出可玩的技术原型
+| # | 任务 | 验收标准 |
+|---|---|---|
+| 1 | 装 Ren'Py 8.6.2 SDK，新建项目，把 `renpy/game/*.rpy` 拷进 `game/` | Ren'Py Launcher 能启动项目 |
+| 2 | 放中文字体到 `game/fonts/`，改 `zz_config.rpy` 的 `FONT` | 屏幕上没有方框 |
+| 3 | 跑一遍完整剧本 | 能看到胡辣汤铺那段，看到方言注解 |
+| 4 | 按 `D` 键 | 注解能开关 |
+| 5 | 用色块占位图代替立绘 | 没有立绘也不崩（当前会报缺图）|
 
-- [ ] 按 `game_data/expressions.json` 的规范给美术交付一份"立绘交付清单"
-- [ ] 用占位色块图（程序生成即可）先跑通完整演出层
-- [ ] 实现方言注解开关的实际渲染（`01_dialect.rpy` 目前只有样式定义）
-- [ ] 加存档/读档界面、CG 画廊（Steam 玩家很在意这个）
-- [ ] 实现 Steam 成就触发（`achievement.grant()`）
+> **第 5 步很重要**：现在 `characters.rpy` 引用的 19 张立绘都不存在，
+> Ren'Py 会在 show 时报 image not found。写个脚本生成占位色块图即可。
 
-### 第 3-4 周：内容管线 + Steam 准备
+### P1 —— 把引擎补到"能发布"（2-3 周）
 
-- [ ] 剧本扩到能覆盖 3 条路线各 1 个结局，跑 `playtest` 确认 100% 可达
-- [ ] 注册 Steamworks 账号，付 $100（**这一步要 21-30 天才能解锁发售，必须最早启动**）
-- [ ] 填 W-8BEN 税务表（选"非美国税务居民" + 勾选中美税收协定，预扣税从 30% 降到 10%）
-- [ ] 准备商店页素材：胶囊图、5 张截图、预告片
+| # | 任务 | 说明 |
+|---|---|---|
+| 6 | 存档/读档界面 | Ren'Py 内置，但要自定义成乙女风格 + 显示章节名与好感度 |
+| 7 | CG 画廊 | 收集已看过的 CG，解锁式展示，Steam 玩家很在意 |
+| 8 | 章节选择 | 达成结局后解锁新章节 |
+| 9 | 好感度界面 | 让玩家看到三条线的进度条，乙女游戏的核心 UI |
+| 10 | Steam 成就全量接入 | `achievement.grant()` 已接好，需补齐 11 个结局对应成就 |
+| 11 | 音频系统 | BGM 循环/淡入淡出、环境音、音量分组 |
+| 12 | 设置界面完善 | 文字速度、自动播放间隔、跳过未读开关 |
+
+### P2 —— 提升可扩展性（3-4 周）
+
+| # | 任务 | 说明 |
+|---|---|---|
+| 13 | 数据编辑器 | 做一个网页小工具，编剧可视化编辑好感度与分支，减少改 JSON 出错 |
+| 14 | 台词统计报表 | 各角色台词数、各选项被选占比（本地埋点，帮你调数值）|
+| 15 | 多语言预留 | `game_data/i18n/` 目录，为将来出英文版做准备 |
+| 16 | 自动打包脚本 | 一条命令出 Windows 版可执行文件，供 Steam depot 上传 |
+
+### 明确不归你管的
+
+美术出图、音频制作、剧本创作、商店页文案、Steam 账号注册与税务填报。
+
+**但有一件事你要替团队守住**：所有内容必须是数据、必须过 CI。
+这是框架的价值所在，也是你不可替代的部分。
 
 ---
 

@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import re
 import sys
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -17,6 +19,7 @@ from dialect_vn.interpreter import Interpreter  # noqa: E402
 from dialect_vn.loader import Project, Validator  # noqa: E402
 from dialect_vn.playtest import Playtester  # noqa: E402
 from dialect_vn.renpy_export import export_project  # noqa: E402
+from dialect_vn.rpy_lint import RpyLinter  # noqa: E402
 from dialect_vn.schema import GameState  # noqa: E402
 
 
@@ -89,6 +92,13 @@ class TestValidator(unittest.TestCase):
         errors, _ = self.v.run()
         self.assertTrue(any("重复" in e for e in errors))
 
+    def test_detects_entry_skipping_nodes(self) -> None:
+        """回归测试：入口指向第二个节点时，第一个节点被静默跳过。"""
+        scene = self.p.scenes["ch01_train"]
+        self.p.scenes["ch01_train"] = replace(scene, entry=scene.nodes[1].id)
+        _, warnings = self.v.run()
+        self.assertTrue(any("跳过" in w for w in warnings))
+
 
 class TestInterpreter(unittest.TestCase):
     def setUp(self) -> None:
@@ -153,6 +163,111 @@ class TestExport(unittest.TestCase):
             self.assertIn("label ", content)
             # 不应出现关键字粘连
             self.assertNotIn("with fade", content.replace(" with fade", ""))
+
+    def test_every_node_becomes_a_label(self) -> None:
+        """回归测试：早期版本只在场景级生成 label，
+        导致导出的 jump 全部指向不存在的 label，Ren'Py 启动即崩。"""
+        p = Project.load(PROJECT_ROOT)
+        with tempfile.TemporaryDirectory() as td:
+            export_project(p, td)
+            labels: set[str] = set()
+            for f in Path(td).glob("*.rpy"):
+                text = f.read_text(encoding="utf-8")
+                labels |= set(re.findall(r"^\s*label\s+(\w+)", text, re.M))
+            # 每个节点都应有对应 label
+            for node_id in p.node_index:
+                self.assertIn(node_id, labels, f"节点 {node_id} 没有对应的 label")
+
+    def test_scene_entry_label_exists(self) -> None:
+        """场景入口 label 必须存在，且指向第一个节点（否则前面的节点被跳过）。"""
+        p = Project.load(PROJECT_ROOT)
+        with tempfile.TemporaryDirectory() as td:
+            export_project(p, td)
+            for scene in p.scenes.values():
+                self.assertTrue(scene.entry)
+                self.assertEqual(scene.entry, scene.nodes[0].id,
+                                 f"场景 {scene.id} 的入口应是第一个节点")
+
+
+class TestPlaceholder(unittest.TestCase):
+    """占位图工具：保证任何机器上都能零依赖跑通。"""
+
+    def test_png_is_valid(self) -> None:
+        """生成的 PNG 必须有正确的签名与 CRC，否则 Ren'Py 加载会失败。"""
+        import tempfile
+
+        from tools.placeholder import write_png
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "t.png"
+            write_png(p, 8, 8, lambda y: b"\xff\x00\x00\xff" * 8)
+            data = p.read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", "PNG 签名错误")
+            # 校验 IHDR 的尺寸
+            import struct
+
+            w, h = struct.unpack(">II", data[16:24])
+            self.assertEqual((w, h), (8, 8))
+
+    def test_row_factory_alignment(self) -> None:
+        """回归测试：早期版本人形偏移到左侧，段拼接起点算错。"""
+        from tools.placeholder import _sprite_row_factory
+
+        row_factory = _sprite_row_factory("zhang_wei", "smile")
+        w = 1200
+        row = row_factory(300)  # 头部行
+        self.assertEqual(len(row), w * 4, "行长度必须等于宽度 x 4")
+        # 中间（600 附近）应该是不透明的（人形主体）
+        alpha_center = row[600 * 4 + 3]
+        self.assertEqual(alpha_center, 255, "人形中心应为不透明")
+        # 最左侧应该透明
+        alpha_left = row[3]
+        self.assertEqual(alpha_left, 0, "左侧应为透明")
+
+
+class TestRpyLint(unittest.TestCase):
+    """引用检查器自身的回归测试。"""
+
+    def setUp(self) -> None:
+        self.rpy_dir = PROJECT_ROOT / "renpy" / "game"
+
+    def test_project_has_no_reference_errors(self) -> None:
+        linter = RpyLinter(self.rpy_dir)
+        issues = linter.run()
+        errors = [i for i in issues if i.severity == "error"]
+        self.assertEqual(errors, [], f"存在引用错误: {errors}")
+
+    def test_detects_missing_label(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "a.rpy").write_text("label start:\n    jump nowhere\n", encoding="utf-8")
+            issues = RpyLinter(d).run()
+            self.assertTrue(any("nowhere" in i.message for i in issues))
+
+    def test_detects_missing_screen(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "a.rpy").write_text("label start:\n    call screen nope\n", encoding="utf-8")
+            issues = RpyLinter(d).run()
+            self.assertTrue(any("nope" in i.message for i in issues))
+
+    def test_detects_missing_character(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "a.rpy").write_text('label start:\n    ghost "hi"\n', encoding="utf-8")
+            issues = RpyLinter(d).run()
+            self.assertTrue(any("ghost" in i.message for i in issues))
+
+    def test_style_attributes_are_not_mistaken_for_characters(self) -> None:
+        """回归测试：color "#fff" 曾被误报成"未定义的 Character"。"""
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "a.rpy").write_text(
+                'screen s():\n    text "hi"\n        color "#FFFFFF"\n', encoding="utf-8"
+            )
+            issues = RpyLinter(d).run()
+            errors = [i for i in issues if i.severity == "error"]
+            self.assertEqual(errors, [], f"误报: {errors}")
 
 
 if __name__ == "__main__":

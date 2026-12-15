@@ -10,12 +10,16 @@
 
 | 你负责 | 你改的文件 | 改完跑什么 |
 |---|---|---|
-| 编剧 | `game_data/script.json` | `python -m tools.validate` |
+| 编剧 | `game_data/script/chXX.json` | `python -m tools.validate` |
 | 策划（角色/数值）| `game_data/cast.json` | 同上 |
 | 美术 | `renpy/game/images/` | 核对 `game_data/expressions.json` 的文件名 |
 | 音频 | `renpy/game/audio/` | 按下方目录规范 |
 
 改完提交（commit + push），GitHub Actions 会自动跑校验。**红了就合并不了，这是故意的。**
+
+> **重要**：立绘与背景（`*.png` / `*.jpg`）已在 `.gitignore` 里排除，
+> 素材请走**共享网盘**同步，不要提交到 Git。
+> 程序跑 `python -m tools.placeholder` 会生成占位色块图，让没素材时也能跑通游戏。
 
 ---
 
@@ -193,9 +197,9 @@ renpy/game/audio/sfx/{名称}.ogg                音效
 
 `game_data/script.json` 是**单文件**，多人同时改一定冲突。
 
-**解决办法**：按章节拆分成多个文件（如 `script_ch01.json`、`script_ch02.json`），
-加载器会自动读取 `game_data/script/` 目录下的所有 `*.json` 并合并。
-（这个功能需要在引擎里实现，作为下一步任务。）
+**解决办法**：剧本已按章节拆分成多个文件（`game_data/script/ch01.json`、`ch02.json`…），
+加载器会自动读取该目录下所有 `*.json` 并合并。**不同章节改不同文件，不会冲突。**
+同一章节内多人同时改仍会冲突 —— 建议一章只由一人主笔，其他人提意见。
 
 ---
 

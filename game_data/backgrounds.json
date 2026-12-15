@@ -1,12 +1,36 @@
 {
   "_comment": "背景表。美术按 backgrounds/{filename} 交付到 renpy/game/images/ 下。",
-  "_delivery_note": "1920x1080。河南县城实景风格：胡辣汤铺、菜市场、修车行、县医院、老火车站。避免网图侵权，最好实地拍摄或用 AI 生成后人工精修（AI 需在 Steam 内容调查里申报）。",
+  "_delivery_note": "1920x1080。河南县城实景风格：胡辣汤铺、菜市场、修车行、县医院、老火车站。避免网图侵权，最好实地拍摄或用 AI 生成后人工精修（AI 需在 Steam 内容调查里申报）。占位图脚本只写 PNG，因此统一用 .png 扩展名；交付正式素材时保持同名即可。",
   "backgrounds": [
-    { "name": "train_dusk", "filename": "backgrounds/train_dusk.jpg", "ambience": "sfx/train_ambience.ogg" },
-    { "name": "hulatang_shop", "filename": "backgrounds/hulatang_shop.jpg", "ambience": "sfx/shop_ambience.ogg" },
-    { "name": "market_morning", "filename": "backgrounds/market_morning.jpg", "ambience": "sfx/market_ambience.ogg" },
-    { "name": "garage", "filename": "backgrounds/garage.jpg", "ambience": "sfx/garage_ambience.ogg" },
-    { "name": "hospital_corridor", "filename": "backgrounds/hospital_corridor.jpg", "ambience": "sfx/hospital_ambience.ogg" },
-    { "name": "riverside_night", "filename": "backgrounds/riverside_night.jpg", "ambience": "sfx/night_ambience.ogg" }
+    {
+      "name": "train_dusk",
+      "filename": "backgrounds/train_dusk.png",
+      "ambience": "sfx/train_ambience.ogg"
+    },
+    {
+      "name": "hulatang_shop",
+      "filename": "backgrounds/hulatang_shop.png",
+      "ambience": "sfx/shop_ambience.ogg"
+    },
+    {
+      "name": "market_morning",
+      "filename": "backgrounds/market_morning.png",
+      "ambience": "sfx/market_ambience.ogg"
+    },
+    {
+      "name": "garage",
+      "filename": "backgrounds/garage.png",
+      "ambience": "sfx/garage_ambience.ogg"
+    },
+    {
+      "name": "hospital_corridor",
+      "filename": "backgrounds/hospital_corridor.png",
+      "ambience": "sfx/hospital_ambience.ogg"
+    },
+    {
+      "name": "riverside_night",
+      "filename": "backgrounds/riverside_night.png",
+      "ambience": "sfx/night_ambience.ogg"
+    }
   ]
 }

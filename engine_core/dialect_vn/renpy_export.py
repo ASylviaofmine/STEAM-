@@ -56,7 +56,6 @@ def export_project(project: Project, out_dir: str | Path) -> dict[str, int]:
         counts["endings"] += sum(1 for n in scene.nodes if n.kind == "ending")
 
     _write_characters(project, out_dir)
-    _write_options(project, out_dir)
     return counts
 
 
@@ -92,29 +91,42 @@ def _scene_to_rpy(project: Project, scene) -> str:
     """单个场景转 Ren'Py。
 
     关键映射：
-      node id       -> label
-      say          -> 角色 speak + 方言注解（用 Ren'Py 的扩展文本 dialogue）
+      node id       -> label（**每个节点一个 label**）
+      say          -> 角色 speak + 方言注解
       choice       -> menu
       set          -> $ 赋值
       stage show   -> show char at pos
-      jump/branch  -> jump / call
+      jump/branch  -> jump
 
-    顺序推进：Ren'Py 本身是顺序执行的，所以把「顺序后继」显式写成 jump，
-    让导出的 .rpy 与 JSON 的执行语义完全一致（避免两边行为漂移）。
+    为什么每个节点都要独立 label：
+      Ren'Py 的 `jump` 只能跳到 label，不能跳到"某条语句"。
+      早期版本只在场景级生成一个 label，导致导出的 30+ 个 jump 全部指向
+      不存在的 label —— 游戏一启动就报 "label not found" 直接崩。
+      现在每个节点一个 label，`jump` 目标与 JSON 的 target 一一对应，
+      两边语义严格一致。
+
+    顺序推进同样显式写成 jump，避免两边行为漂移。
     """
     lines: list[str] = [
         "# 由 tools/export.py 自动生成，请勿手改。",
-        f"# 源文件: game_data/script.json  场景: {scene.id}",
+        f"# 源文件: game_data/script/  场景: {scene.id}",
         "",
+        "# 场景入口：跳到本场景的第一个节点",
         f"label {scene.id}:",
+        f"    jump {scene.entry}" if scene.entry else "    return",
+        "",
     ]
 
     for node in scene.nodes:
-        lines.extend(_node_to_rpy(project, node, indent=1))
-        # 显式写出顺序跳转，让 .rpy 与 JSON 语义严格一致
+        lines.append(f"label {node.id}:")
+        body = _node_to_rpy(project, node, indent=1)
+        lines.extend(body)
+
+        # 顺序后继：显式 jump，保证与 JSON 的执行顺序严格一致
         nxt = project.successor_of(node.id)
         if nxt and node.kind not in {"jump", "branch", "choice", "ending"}:
-            lines.append(f"{'    '}jump {nxt}")
+            lines.append(f"    jump {nxt}")
+        lines.append("")
 
     return "\n".join(lines) + "\n"
 
@@ -129,14 +141,19 @@ def _node_to_rpy(project: Project, node: Node, indent: int) -> list[str]:
 
     if node.kind == "say":
         speaker = node.speaker or "narrator"
+        text = _esc(node.text or "")
         if speaker == "narrator":
             # 旁白不显示注解 —— 否则会被当成第二句台词，视觉上多出一行
-            out.append(f'{pad}narrator "{_esc(node.text or "")}"')
+            out.append(f'{pad}narrator "{text}"')
+        elif node.dialect_note:
+            # 有方言注解：走 say_with_note，由它在开关关闭时自动省略注解。
+            # 不能写成两句独立 say —— 那样注解就无法被开关隐藏。
+            # 用 u"..." 前缀保持中文可读（Ren'Py 源码是 UTF-8）
+            out.append(
+                f'{pad}$ say_with_note({speaker}, u"{text}", u"{_esc(node.dialect_note)}")'
+            )
         else:
-            out.append(f'{pad}{speaker} "{_esc(node.text or "")}"')
-            if node.dialect_note:
-                # 方言注解作为第二行显示（Ren'Py 会接在上一句之后）
-                out.append(f'{pad}    "{_esc(node.dialect_note)}"')
+            out.append(f'{pad}{speaker} "{text}"')
         return out
 
     if node.kind == "choice":
@@ -243,90 +260,3 @@ def _write_characters(project: Project, out_dir: Path) -> None:
         lines.append(f"image {char_id} {expr_name} = \"images/{e.filename}\"")
 
     (out_dir / "characters.rpy").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _write_options(project: Project, out_dir: Path) -> None:
-    """生成 options.rpy 骨架：字体、方言注解开关、成就、Steam 接入占位。"""
-    content = '''# 由 tools/export_renpy.py 自动生成 —— 但允许人工补充（生成器不覆盖已有文件）
-#
-# 【必做】字体：河南方言里有不少生僻字与口语字，必须用一款字形覆盖完整的字体。
-#   1. 把 ttf 放到 game/fonts/ 目录
-#   2. 取消下面两行注释并改成你的字体文件名
-#   3. language 必须设为 "eastasian"，否则中文标点与断行会出问题
-#
-# init python:
-#     gui.init(1920, 1080)
-#
-# init -20 python:
-#     import os
-#     _FONT = "fonts/SourceHanSansSC-Bold.otf"
-#
-# init:
-#     define config.name = _("方言少女")
-#     define gui.text_font = _FONT
-#     define gui.name_text_font = _FONT
-#     define gui.language = "eastasian"
-#
-#     ## 方言注解开关（Shift+D 切换）
-#     define config.keymap["toggle_dialect_note"] = ["d", "K_d"]
-#     default dialect_note_visible = True
-#
-#     ## Steam 集成占位：正式打包前必须替换成真实 AppID
-#     define config.steam_appid = 0
-#     define config.steam_root = ""
-#
-#     ## 成就定义（名字需与 Steamworks 后台一致）
-#     define config.steam = {
-#         "id": "henan_dialect_otome",
-#         "achievements": {
-#             "ACH_FIRST_ENDING": {
-#                 "name": "初见结局",
-#                 "description": "达成任意一个结局",
-#             },
-#         }
-#     }
-#
-# init python:
-#     def affection_add(char_id, delta):
-#         """好感度变更。阈值统一在这里管理，改数值不用动剧本。"""
-#         game_vars.setdefault("affection", {})
-#         game_vars["affection"][char_id] = game_vars["affection"].get(char_id, 0) + delta
-#         renpy.store.achievement_grant("ACH_FIRST_ENDING") if False else None
-#
-#     def affection_get(char_id):
-#         return game_vars.get("affection", {}).get(char_id, 0)
-#
-#     def affection_total():
-#         return sum(game_vars.get("affection", {}).values())
-#
-#     def flag_get(name):
-#         return name in game_vars.get("flags", set())
-#
-#     def set_flag(name, value):
-#         game_vars.setdefault("flags", set())
-#         if value:
-#             game_vars["flags"].add(name)
-#         else:
-#             game_vars["flags"].discard(name)
-#
-#     def var_get(name, default=None):
-#         return game_vars.get(name, default)
-#
-#     def seen_ending(ending_id):
-#         game_vars.setdefault("endings", set()).add(ending_id)
-#         renpy.store.achievement_grant("ACH_FIRST_ENDING")
-#
-# screen ending_screen():
-#     modal True
-#     add Solid("#101010cc")
-#     vbox:
-#         spacing 20
-#         align (0.5, 0.5)
-#         text _("你走到了这里。") size 40 color "#FFFFFF"
-#         text _("按空格或点击继续") size 22 color "#CCCCCC"
-#     key " " action Return()
-#     onmouseup action Return()
-'''
-    path = out_dir / "options.rpy"
-    if not path.exists():  # 不覆盖，避免抹掉人工补充
-        path.write_text(content, encoding="utf-8")

@@ -136,7 +136,7 @@ class Project:
                 chapter=scene_raw.get("chapter", ""),
                 title=scene_raw.get("title", ""),
                 nodes=nodes,
-                entry=scene_raw.get("entry", nodes[0].id if nodes else ""),
+                entry=_resolve_entry(scene_raw, nodes),
             )
             proj.scenes[scene.id] = scene
             for i, n in enumerate(scene.nodes):
@@ -175,6 +175,26 @@ class Project:
 
     def all_endings(self) -> list[Node]:
         return [n for n in self.node_index.values() if n.kind == "ending"]
+
+
+def _resolve_entry(scene_raw: dict[str, Any], nodes: tuple) -> str:
+    """确定场景入口节点。
+
+    编剧通常不需要写 entry —— 默认就是第一个节点。
+    但如果手写了，必须验证它确实存在，否则会在运行时才炸。
+    """
+    if not nodes:
+        return ""
+    explicit = scene_raw.get("entry")
+    if not explicit:
+        return nodes[0].id
+    ids = {n.id for n in nodes}
+    if explicit not in ids:
+        raise ScriptError(
+            f"场景 {scene_raw.get('id')} 的 entry '{explicit}' 不在本场景内。"
+            f"可选值: {sorted(ids)[:5]}{'...' if len(ids) > 5 else ''}"
+        )
+    return explicit
 
 
 def _parse_node(raw: dict[str, Any]) -> Node:
@@ -227,6 +247,7 @@ class Validator:
 
     def run(self) -> tuple[list[str], list[str]]:
         self._check_duplicates()
+        self._check_scene_entry()
         self._check_variable_naming()
         self._check_node_references()
         self._check_cast_references()
@@ -234,6 +255,28 @@ class Validator:
         self._check_ending_reachability()
         self._check_route_balance()
         return self.errors, self.warnings
+
+    def _check_scene_entry(self) -> None:
+        """检查场景入口是否会跳过前面的节点。
+
+        剧本按数组顺序执行，入口指向第 N 个节点时，前 N-1 个节点就永远不会执行。
+        典型症状：背景切换写在了入口之前，结果游戏一开始就是默认背景。
+        """
+        for scene in self.p.scenes.values():
+            if not scene.entry or not scene.nodes:
+                continue
+            ids = [n.id for n in scene.nodes]
+            if scene.entry not in ids:
+                self.error(f"场景 {scene.id} 的入口节点不存在: {scene.entry}")
+                continue
+            idx = ids.index(scene.entry)
+            if idx > 0:
+                skipped = ids[:idx]
+                self.warn(
+                    f"场景 {scene.id} 的入口是第 {idx + 1} 个节点 "
+                    f"({scene.entry})，前面的 {len(skipped)} 个节点会被跳过: "
+                    f"{', '.join(skipped[:5])}{'...' if len(skipped) > 5 else ''}"
+                )
 
     def _check_duplicates(self) -> None:
         seen: dict[str, str] = {}

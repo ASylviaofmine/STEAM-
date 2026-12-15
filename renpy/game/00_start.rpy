@@ -1,9 +1,14 @@
-# 主菜单与启动流程。
-# 由 tools/export.py 生成 characters.rpy，本文件是手写部分（生成器不覆盖）。
+# ============================================================
+# 启动流程与主控（手写，不参与自动生成）
+#
+# 导出的每个场景会在自己的 .rpy 文件里生成一个同名 label，
+# 例如 game_data/script/ch01.json → ch01_train.rpy → label ch01_train
+# 这里负责把它们串起来。
+# ============================================================
 
 label start:
-    $ seen_endings = set()
-    $ game_vars = {}
+    $ renpy.block_rollback()
+    $ game_vars_reset()
 
     scene black with fade
 
@@ -12,21 +17,20 @@ label start:
     return
 
 
-## 从主菜单进入游戏
+## 进入游戏：从第一章开始。
+## 新增章节时在这里加一行 call。
 label game_start:
-    $ game_vars = {}
-    $ game_vars["affection"] = {}
-    $ game_vars["flags"] = set()
-    $ game_vars["endings"] = set()
+    $ game_vars_reset()
 
-    # 章节入口。导出器为每个场景生成一个 label，
-    # 这里按顺序串起来；新增章节时在这里加一行即可。
     call ch01_train
 
+    ## 回到主菜单，让玩家可以选别的路线重新开始
+    $ main_menu = True
     return
 
 
-## 结局后回到主菜单
+## 结局后的处理：显示结局界面，然后回主菜单。
+## 导出的 .rpy 在达成结局时会 jump 到这里。
 label game_over:
     call screen ending_screen
     return
